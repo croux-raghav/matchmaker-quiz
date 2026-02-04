@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchmaker Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f6fa; --card: #ffffff; --card2: #f8f9fc; --border: #e2e5ee;
+    --text: #1a1d26; --text-dim: #5c6478; --text-muted: #8b92a5;
+    --accent: #534E47; --accent-light: #3d3932; --accent-bg: rgba(83,78,71,.06);
+    --gold: #b8941e; --blue: #3b7dd8;
+    --green: #16a34a; --lime: #65a30d; --yellow: #ca8a04; --orange: #ea580c; --red: #dc2626;
+    --green-bg: rgba(22,163,74,.06); --red-bg: rgba(220,38,38,.04); --orange-bg: rgba(234,88,12,.04);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',-apple-system,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+
+  .header { background:linear-gradient(135deg,#534E47,#6b6560); border-bottom:1px solid var(--border); padding:18px 32px; display:flex; align-items:center; justify-content:space-between; }
+  .header h1 { font-size:18px; font-weight:700; color:#fff; } .header h1 span { color:rgba(255,255,255,.8); }
+  .steps { display:flex; gap:8px; }
+  .step { padding:6px 14px; border-radius:20px; font-size:11px; font-weight:600; background:rgba(255,255,255,.2); color:rgba(255,255,255,.6); transition:all .2s; }
+  .step.active { background:#fff; color:#534E47; }
+  .step.done { background:var(--green); color:#fff; }
+
+  .container { max-width:860px; margin:0 auto; padding:24px; }
+  .hidden { display:none !important; }
+
+  .badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+  .badge-premium { background:rgba(212,175,55,.1); color:var(--gold); border:1px solid rgba(212,175,55,.2); }
+  .badge-standard { background:rgba(74,144,217,.1); color:var(--blue); border:1px solid rgba(74,144,217,.2); }
+  .tag { display:inline-block; padding:2px 8px; border-radius:8px; font-size:10px; font-weight:600; }
+  .tag-green { background:rgba(34,197,94,.1); color:var(--green); }
+  .tag-red { background:rgba(239,68,68,.1); color:var(--red); }
+  .tag-orange { background:rgba(249,115,22,.1); color:var(--orange); }
+  .tag-blue { background:rgba(83,78,71,.1); color:var(--accent); }
+  .tag-dim { background:rgba(255,255,255,.04); color:var(--text-dim); }
+  .trust-dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex-shrink:0; }
+
+  .btn { padding:12px 28px; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit; }
+  .btn-primary { background:var(--accent); color:#fff; } .btn-primary:hover { background:var(--accent-light); }
+  .btn-primary:disabled { opacity:.3; cursor:not-allowed; }
+
+  /* Intro */
+  .intro { text-align:center; padding:60px 20px 32px; }
+  .intro h2 { font-size:30px; font-weight:800; letter-spacing:-.5px; margin-bottom:10px; }
+  .intro p { color:var(--text-dim); font-size:14px; max-width:560px; margin:0 auto 8px; line-height:1.7; }
+  .scenario-box { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; max-width:600px; margin:28px auto; text-align:left; }
+  .scenario-box h3 { font-size:14px; font-weight:700; margin-bottom:14px; color:var(--accent-light); }
+  .shifts-list { display:flex; flex-direction:column; gap:8px; }
+  .sl-item { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--card2); border-radius:10px; border:1px solid var(--border); }
+  .sl-item .sl-biz { font-weight:700; font-size:13px; flex:1; }
+  .sl-item .sl-pos { font-size:11px; color:var(--accent-light); font-weight:600; }
+  .sl-item .sl-meta { font-size:10px; color:var(--text-dim); }
+
+  /* Quiz */
+  .talent-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:28px; margin-bottom:24px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  .tc-head { display:flex; align-items:center; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  .tc-avatar { width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:#fff; flex-shrink:0; }
+  .tc-name { font-size:24px; font-weight:800; }
+  .tc-trust { font-size:18px; font-weight:700; }
+  .tc-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+  .tc-stat { background:var(--card2); border-radius:8px; padding:10px 14px; border:1px solid var(--border); }
+  .tc-stat .tcs-label { font-size:9px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; font-weight:600; }
+  .tc-stat .tcs-val { font-size:17px; font-weight:700; margin-top:2px; }
+
+  .quiz-q { text-align:center; margin:24px 0 18px; }
+  .quiz-q h3 { font-size:20px; font-weight:700; }
+  .quiz-q p { color:var(--text-dim); font-size:13px; margin-top:6px; }
+
+  .options { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; }
+  .option { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:22px; cursor:pointer; transition:all .15s; position:relative; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  .option:hover { border-color:rgba(83,78,71,.4); transform:translateY(-2px); }
+  .option.picked { border-color:var(--accent); background:var(--accent-bg); }
+  .option.picked::after { content:'YOUR PICK'; position:absolute; top:10px; right:10px; background:var(--accent); color:#fff; font-size:9px; font-weight:700; padding:3px 10px; border-radius:8px; }
+  .option .o-biz { font-size:16px; font-weight:700; margin:8px 0 2px; }
+  .option .o-pos { color:var(--accent-light); font-size:13px; font-weight:600; }
+  .option .o-meta { font-size:11px; color:var(--text-dim); margin-top:6px; line-height:1.7; }
+  .option .o-ctx { margin-top:10px; display:flex; gap:4px; flex-wrap:wrap; }
+
+  /* Reveal */
+  .reveal { animation:slideUp .5s ease; }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+  .reveal-intro { text-align:center; margin-bottom:28px; }
+  .reveal-intro h2 { font-size:24px; font-weight:800; margin-bottom:6px; }
+  .reveal-intro p { color:var(--text-dim); font-size:14px; }
+
+  .reveal-talent { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px 24px; margin-bottom:20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+
+  .all-shifts { margin-bottom:24px; }
+  .all-shifts h3 { font-size:15px; font-weight:700; margin-bottom:14px; }
+
+  .shift-row { border:1px solid var(--border); border-radius:12px; margin-bottom:10px; overflow:hidden; transition:all .3s; }
+  .shift-row.sr-best { border-color:rgba(34,197,94,.4); }
+  .shift-row.sr-fcfs { border-color:rgba(249,115,22,.4); }
+  .shift-row.sr-bad { border-color:rgba(239,68,68,.3); }
+
+  .sr-header { display:flex; align-items:center; gap:0; }
+  .sr-labels { display:flex; flex-direction:column; gap:2px; width:100px; flex-shrink:0; padding:8px; align-items:center; }
+  .sr-tag { padding:3px 8px; border-radius:6px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; text-align:center; }
+  .sr-tag-agent { background:var(--green); color:#fff; }
+  .sr-tag-fcfs { background:var(--orange); color:#fff; }
+  .sr-tag-you { background:var(--accent); color:#fff; }
+  .sr-tag-dnh { background:rgba(239,68,68,.2); color:var(--red); }
+  .sr-tag-skip { background:var(--border); color:var(--text-muted); }
+
+  .sr-info { flex:1; padding:14px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .sr-biz { font-weight:700; font-size:14px; }
+  .sr-pos { font-size:12px; color:var(--accent-light); font-weight:600; }
+  .sr-detail { font-size:11px; color:var(--text-dim); }
+
+  .sr-score { padding:14px 18px; text-align:center; min-width:80px; flex-shrink:0; }
+  .sr-score .sr-rating { font-size:28px; font-weight:800; }
+  .sr-score .sr-out { font-size:11px; color:var(--text-dim); }
+
+  .sr-reason { padding:0 18px 14px; }
+  .sr-reason-box { background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; font-size:12px; color:var(--text-dim); line-height:1.6; }
+  .sr-reason-box strong { color:var(--text); }
+
+  .insight-box { border-radius:14px; padding:20px 24px; margin-bottom:14px; }
+  .insight-box h4 { font-size:14px; font-weight:700; margin-bottom:8px; }
+  .insight-box p { font-size:13px; line-height:1.7; }
+  .insight-agent { background:rgba(34,197,94,.06); border:1px solid rgba(34,197,94,.15); }
+  .insight-agent h4 { color:var(--green); }
+  .insight-agent p { color:var(--text-dim); }
+  .insight-fcfs { background:rgba(249,115,22,.06); border:1px solid rgba(249,115,22,.15); }
+  .insight-fcfs h4 { color:var(--orange); }
+  .insight-fcfs p { color:var(--text-dim); }
+  .insight-miss { background:rgba(239,68,68,.06); border:1px solid rgba(239,68,68,.15); }
+  .insight-miss h4 { color:var(--red); }
+  .insight-miss p { color:var(--text-dim); }
+
+  .summary-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  .sm-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin-bottom:6px; }
+  .sm-num { font-size:32px; font-weight:800; }
+  .sm-you .sm-num { color:var(--accent); }
+  .sm-fcfs .sm-num { color:var(--red); }
+  .sm-agent .sm-num { color:var(--green); }
+
+  /* Form */
+  .form-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:28px; margin-top:28px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  .form-card h3 { font-size:18px; font-weight:700; margin-bottom:4px; }
+  .form-card p.form-sub { font-size:13px; color:var(--text-dim); margin-bottom:20px; }
+  .form-group { margin-bottom:16px; }
+  .form-group label { display:block; font-size:12px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+  .form-group input, .form-group textarea, .form-group select {
+    width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:10px;
+    font-size:14px; font-family:inherit; background:var(--card2); color:var(--text);
+    outline:none; transition:border-color .15s;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color:var(--accent); }
+  .form-group textarea { resize:vertical; min-height:80px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .form-msg { text-align:center; padding:20px; font-size:14px; font-weight:600; border-radius:12px; margin-top:16px; }
+  .form-msg.success { background:rgba(22,163,74,.08); color:var(--green); border:1px solid rgba(22,163,74,.15); }
+  .form-msg.error { background:rgba(220,38,38,.08); color:var(--red); border:1px solid rgba(220,38,38,.15); }
+
+  /* Responses table */
+  .resp-table { width:100%; border-collapse:collapse; margin-top:16px; }
+  .resp-table th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); padding:10px 14px; border-bottom:2px solid var(--border); font-weight:600; }
+  .resp-table td { padding:12px 14px; border-bottom:1px solid var(--border); font-size:13px; }
+  .resp-table tr:hover td { background:var(--card2); }
+  .resp-empty { text-align:center; padding:40px; color:var(--text-muted); font-size:14px; }
+
+  @media(max-width:700px) { .options { grid-template-columns:1fr; } .form-row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Matchmaker <span>Quiz</span></h1>
+  <div class="steps">
+    <div class="step active" id="s1" onclick="goPage(1)" style="cursor:pointer">Scenario</div>
+    <div class="step" id="s2" onclick="goPage(2)" style="cursor:pointer">Quiz</div>
+    <div class="step" id="s3" onclick="goPage(3)" style="cursor:pointer">Results</div>
+    <div class="step" id="s4" onclick="goPage(4)" style="cursor:pointer">Feedback</div>
+    <a href="#" onclick="showResponses();return false;" style="padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;background:rgba(255,255,255,.15);color:rgba(255,255,255,.8);text-decoration:none;transition:all .2s;">View Responses</a>
+  </div>
+</div>
+<div class="container">
+  <div id="page1"></div>
+  <div id="page2" class="hidden"></div>
+  <div id="page3" class="hidden"></div>
+  <div id="page4" class="hidden"></div>
+  <div id="page5" class="hidden"></div>
+</div>
+
+<script src="quiz_data.js"></script>
+<script>
+const D = QUIZ_DATA;
+const S = D.shifts;
+const TP = D.talent_profiles;
+const SA = D.shift_applicants;
+const CM = D.conflict_map || {};
+const shiftIds = Object.keys(S);
+
+function tc(cat) {
+  if (!cat) return 'var(--text-dim)';
+  const c = (cat||'').toLowerCase();
+  if (c==='exceptional') return 'var(--green)'; if (c==='very good') return 'var(--lime)';
+  if (c==='good') return 'var(--yellow)'; if (c==='fair') return 'var(--orange)';
+  return 'var(--red)';
+}
+function tcls(cat) {
+  if (!cat) return 'tag-dim';
+  const c = (cat||'').toLowerCase();
+  if (c==='exceptional'||c==='very good') return 'tag-green'; if (c==='good') return 'tag-blue';
+  if (c==='fair') return 'tag-orange'; return 'tag-red';
+}
+function ft(dt) {
+  if (!dt) return '';
+  const t = String(dt).split('T')[1]; if (!t) return '';
+  const [h,m] = t.split(':'); const hr = +h;
+  return `${hr%12||12}:${m}${hr>=12?'PM':'AM'}`;
+}
+function initials(name) {
+  return (name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+}
+
+// Build talent data for a conflict entry
+function buildTalentRound(c) {
+  const tp = TP[String(c.talent_id)] || {};
+  const shiftData = c.applied_to_shifts.map(cs => {
+    const sid = String(cs.shift_id);
+    const sh = S[sid]; if (!sh) return null;
+    const apps = SA[sid] || [];
+    const app = apps.find(a => a.talent_id === c.talent_id);
+    const vm = app ? app.v3_matchmaker : null;
+    return {
+      shift_id: sid, sh, app, vm,
+      rating: vm ? vm.rating : -1,
+      reason: vm ? (vm.reason||'') : '',
+      was_hired: cs.was_hired,
+      worked_here: app ? (app.worked_for_this_business||0) : 0,
+      is_dnh: app ? app.is_dnh : false,
+      is_favorite: app ? app.is_favorite : false,
+      pos_shifts: app ? (app.position_shifts_completed||0) : 0
+    };
+  }).filter(Boolean);
+
+  const sorted = [...shiftData].sort((a,b) => b.rating - a.rating);
+  const agentBest = sorted[0];
+  if (!agentBest || agentBest.rating < 3) return null;
+  const decoys = sorted.filter(s => s.shift_id !== agentBest.shift_id).slice(0, 2);
+  if (decoys.length < 1) return null;
+
+  return {
+    talent_id: c.talent_id,
+    talent: tp,
+    allShifts: shiftData,
+    agentBest,
+    decoys,
+    fcfsShifts: c.hired_for_shifts.map(id => String(id)),
+    fcfsHired: c.hired_for_shifts.length > 0
+  };
+}
+
+// Find all good stories - talent with 3+ shifts and meaningful rating variation
+function buildAllRounds() {
+  const rounds = [];
+  for (const [tid, c] of Object.entries(CM)) {
+    if (c.total_conflicts < 3) continue;
+    const tp = TP[String(tid)] || {};
+
+    // Check for rating variation
+    const ratings = c.applied_to_shifts.map(cs => {
+      const apps = SA[String(cs.shift_id)] || [];
+      const app = apps.find(a => a.talent_id === c.talent_id);
+      const vm = app ? app.v3_matchmaker : null;
+      return vm ? vm.rating : -1;
+    });
+    const maxR = Math.max(...ratings), minR = Math.min(...ratings);
+    if (maxR - minR < 2) continue;
+
+    const round = buildTalentRound(c);
+    if (round) rounds.push(round);
+  }
+  // Sort: FCFS-missed first, then by trust desc
+  rounds.sort((a,b) => {
+    if (!a.fcfsHired && b.fcfsHired) return -1;
+    if (a.fcfsHired && !b.fcfsHired) return 1;
+    return (b.talent.trust_score||0) - (a.talent.trust_score||0);
+  });
+  return rounds;
+}
+
+const ROUNDS = buildAllRounds();
+let currentRound = 0;
+let userPicks = []; // per round
+
+// Page 1: Scenario
+function renderPage1() {
+  const conflictCount = Object.keys(CM).length;
+
+  document.getElementById('page1').innerHTML = `
+    <div class="intro">
+      <h2>Where Would You Hire This Talent?</h2>
+      <p>It's Friday night. ${shiftIds.length} overlapping shifts need to be filled at venues across Birmingham. ${conflictCount} talent applied to multiple shifts at the same time.</p>
+      <p style="margin-top:4px">The current system processes each shift separately and hires whoever applied first. You'll see <strong>${ROUNDS.length} real talent</strong> who each applied to multiple shifts &mdash; <strong>pick which shift you'd hire them for.</strong></p>
+    </div>
+
+    <div class="scenario-box">
+      <h3>Tonight's Shifts</h3>
+      <div class="shifts-list">
+        ${shiftIds.map(id => {
+          const s = S[id], bc = s.business_tier==='premium'?'badge-premium':'badge-standard';
+          return `<div class="sl-item">
+            <span class="badge ${bc}" style="font-size:8px;padding:2px 6px">${s.business_tier||'std'}</span>
+            <span class="sl-biz">${s.business_name}</span>
+            <span class="sl-pos">${s.position_name}</span>
+            <span class="sl-meta">${ft(s.start_time)}-${ft(s.end_time)} &bull; ${s.slots_needed} slots</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:24px;">
+      <button class="btn btn-primary" onclick="startQuiz()" style="padding:14px 44px;font-size:15px;">Start Quiz</button>
+    </div>`;
+}
+
+// Render talent profile card HTML (shared)
+function talentCardHtml(round) {
+  const tp = round.talent;
+  const trust = tp.trust_score || '?';
+  const cat = tp.trust_category || '';
+  return `<div class="talent-card">
+    <div class="tc-head">
+      <div class="tc-avatar" style="background:${tc(cat)}">${initials(tp.name)}</div>
+      <div>
+        <div class="tc-name">${tp.name}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+          <span class="trust-dot" style="background:${tc(cat)}"></span>
+          <span class="tc-trust" style="color:${tc(cat)}">${trust}</span>
+          <span class="tag ${tcls(cat)}">${cat}</span>
+        </div>
+      </div>
+    </div>
+    <div class="tc-stats">
+      <div class="tc-stat"><div class="tcs-label">Total Shifts Worked</div><div class="tcs-val">${tp.total_shifts_worked||0}</div></div>
+      <div class="tc-stat"><div class="tcs-label">Show Rate</div><div class="tcs-val">${tp.p_show?Math.round(tp.p_show*100)+'%':'N/A'}</div></div>
+      <div class="tc-stat"><div class="tcs-label">Late Cancels (30d)</div><div class="tcs-val">${tp.late_cancels_30d||0}</div></div>
+      <div class="tc-stat"><div class="tcs-label">No Shows (30d)</div><div class="tcs-val">${tp.no_shows_30d||0}</div></div>
+      <div class="tc-stat"><div class="tcs-label">Applied To</div><div class="tcs-val" style="color:var(--orange)">${round.allShifts.length} shifts tonight</div></div>
+      <div class="tc-stat"><div class="tcs-label">Biz Reviews</div><div class="tcs-val" style="color:var(--green)">+${tp.overall_biz_ratings_positive||0} <span style="color:var(--red)">-${tp.overall_biz_ratings_negative||0}</span></div></div>
+    </div>
+  </div>`;
+}
+
+// Build shift option card HTML
+function shiftOptionHtml(sd, idx) {
+  const sh = sd.sh;
+  const bc = sh.business_tier==='premium'?'badge-premium':'badge-standard';
+  const ctx = [];
+  if (sd.worked_here > 0) ctx.push(`<span class="tag tag-green">Worked here ${sd.worked_here}x</span>`);
+  if (sd.is_favorite) ctx.push('<span class="tag tag-green">Favorite</span>');
+  if (sd.is_dnh) ctx.push('<span class="tag tag-red">Do Not Hire</span>');
+  if (sd.pos_shifts > 0) ctx.push(`<span class="tag tag-blue">${sd.pos_shifts} ${sh.position_name} shifts</span>`);
+
+  return `<div class="option" id="opt${idx}" onclick="pickOption(${idx},'${sd.shift_id}')">
+    <span class="badge ${bc}">${sh.business_tier||'standard'}</span>
+    <div class="o-biz">${sh.business_name}</div>
+    <div class="o-pos">${sh.position_name}</div>
+    <div class="o-meta">${ft(sh.start_time)}-${ft(sh.end_time)} &bull; ${sh.slots_needed} slots &bull; $${sh.hourly_rate}/hr</div>
+    <div class="o-ctx">${ctx.join(' ') || '<span class="tag tag-dim">No prior history here</span>'}</div>
+  </div>`;
+}
+
+// Render quiz round — round 0 = pick from 2 hidden options; rounds 1+ = pick from ALL shifts
+function renderQuizPick() {
+  const round = ROUNDS[currentRound];
+  if (!round) return;
+
+  const isFirstRound = currentRound === 0;
+  // Round 0: show only 2 decoy shifts. Rounds 1+: show all shifts.
+  const shiftOptions = isFirstRound ? round.decoys : round.allShifts;
+  const questionText = isFirstRound
+    ? `Applied to ${round.allShifts.length} shifts tonight. Here are 2 &mdash; which would you pick?`
+    : `Applied to ${round.allShifts.length} shifts tonight. Which shift would you hire them for?`;
+
+  // For rounds 1+ with many shifts, use a flexible grid
+  const gridCols = shiftOptions.length > 2 ? `repeat(auto-fill,minmax(240px,1fr))` : '1fr 1fr';
+
+  document.getElementById('page2').innerHTML = `
+    <div style="text-align:center;margin-bottom:16px;font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;font-weight:600;">Talent ${currentRound+1} of ${ROUNDS.length}</div>
+    ${talentCardHtml(round)}
+
+    <div class="quiz-q">
+      <h3>${questionText}</h3>
+    </div>
+
+    <div class="options" style="grid-template-columns:${gridCols}">
+      ${shiftOptions.map((sd, i) => shiftOptionHtml(sd, i)).join('')}
+    </div>
+
+    <div style="text-align:center;">
+      <button class="btn btn-primary" id="submitBtn" disabled onclick="submitPick()" style="padding:14px 44px;">See What Happened</button>
+    </div>`;
+}
+
+let tempPick = null;
+function pickOption(idx, sid) {
+  tempPick = sid;
+  document.querySelectorAll('.option').forEach((el,i) => el.classList.toggle('picked', i===idx));
+  document.getElementById('submitBtn').disabled = false;
+}
+
+function submitPick() {
+  userPicks[currentRound] = tempPick;
+  tempPick = null;
+  renderQuizReveal();
+  window.scrollTo(0,0);
+}
+
+// Build per-shift comparative reason
+function buildShiftReason(sd, round) {
+  if (sd.is_dnh) return `<strong>Do-Not-Hire</strong> at ${sd.sh.business_name}. Both systems block this — the talent cannot be placed here regardless of qualifications.`;
+
+  const agent = round.agentBest;
+  const tp = round.talent;
+  const isAgent = sd.shift_id === agent.shift_id;
+  const allNonDnh = round.allShifts.filter(s => !s.is_dnh);
+  const maxWorked = Math.max(...allNonDnh.map(s => s.worked_here));
+  const maxPosShifts = Math.max(...allNonDnh.map(s => s.pos_shifts));
+
+  if (isAgent) {
+    // This is the agent's top pick — explain why it's the BEST
+    let parts = [];
+    if (sd.worked_here > 0) {
+      const otherMaxWorked = Math.max(...allNonDnh.filter(s=>s.shift_id!==sd.shift_id).map(s=>s.worked_here), 0);
+      if (sd.worked_here >= otherMaxWorked) {
+        parts.push(`Strongest business relationship: <strong>${sd.worked_here} prior shifts</strong> at ${sd.sh.business_name}${otherMaxWorked > 0 ? ` (vs ${otherMaxWorked}x at next best)` : ''}`);
+      } else {
+        parts.push(`<strong>${sd.worked_here} prior shifts</strong> at ${sd.sh.business_name}`);
+      }
+    }
+    if (sd.is_favorite) parts.push(`<strong>Favorited</strong> by this business — they specifically want this talent back`);
+    if (sd.pos_shifts > 0 && sd.pos_shifts >= maxPosShifts) {
+      parts.push(`Most ${sd.sh.position_name} experience here: <strong>${sd.pos_shifts} completed shifts</strong> in this exact role`);
+    }
+    if (sd.sh.business_tier === 'premium' && (tp.trust_score||0) >= 700) {
+      parts.push(`Premium client — ${tp.name}'s ${tp.trust_score} trust score meets the quality bar`);
+    }
+    if (parts.length === 0) parts.push(`Best overall fit based on trust score (${tp.trust_score}) and available experience`);
+    return `<strong>Agent's top pick.</strong> ${parts.join('. ')}.`;
+  }
+
+  // Not the agent pick — explain why this shift ranked lower
+  let reasons = [];
+
+  if (sd.worked_here < agent.worked_here && agent.worked_here > 0) {
+    reasons.push(`Only <strong>${sd.worked_here || 0}x</strong> work history here vs <strong>${agent.worked_here}x</strong> at ${agent.sh.business_name}`);
+  } else if (sd.worked_here > agent.worked_here) {
+    // This shift has MORE history but agent still didn't pick it — explain why
+    if (agent.is_favorite && !sd.is_favorite) {
+      reasons.push(`Despite <strong>${sd.worked_here}x</strong> work history, ${tp.name} isn't favorited here — but <strong>is favorited</strong> at ${agent.sh.business_name}`);
+    } else if (agent.pos_shifts > sd.pos_shifts) {
+      reasons.push(`<strong>${sd.worked_here}x</strong> work history, but only <strong>${sd.pos_shifts}</strong> shifts in ${sd.sh.position_name} role vs <strong>${agent.pos_shifts}</strong> at ${agent.sh.business_name}`);
+    } else if (sd.sh.business_tier === 'premium' && (tp.trust_score||0) < 700) {
+      reasons.push(`Despite <strong>${sd.worked_here}x</strong> work history, this is a premium client and ${tp.name}'s trust score (${tp.trust_score}) is below the preferred threshold`);
+    } else {
+      reasons.push(`<strong>${sd.worked_here}x</strong> history here, but ${agent.sh.business_name} is a stronger overall fit`);
+    }
+  }
+
+  if (!sd.is_favorite && agent.is_favorite) {
+    reasons.push(`Not favorited here (${agent.sh.business_name} favorited them)`);
+  }
+
+  if (sd.pos_shifts < agent.pos_shifts && agent.pos_shifts > 3) {
+    if (!reasons.some(r => r.includes('shifts in'))) {
+      reasons.push(`<strong>${sd.pos_shifts || 0}</strong> ${sd.sh.position_name} shifts here vs <strong>${agent.pos_shifts}</strong> at ${agent.sh.business_name}`);
+    }
+  }
+
+  if (sd.sh.business_tier === 'premium' && (tp.trust_score||0) < 680) {
+    reasons.push(`Premium tier — ${tp.name}'s trust score is borderline for this quality level`);
+  }
+
+  if (reasons.length === 0) {
+    reasons.push(`Rated ${sd.rating}/5 — a viable option, but ${agent.sh.business_name} (${agent.rating}/5) is a stronger match overall`);
+  }
+
+  return reasons.join('. ') + '.';
+}
+
+// Build smart comparative insight HTML
+function buildInsightHtml(round, tp, trust, cat) {
+  const agent = round.agentBest;
+  const otherShifts = round.allShifts.filter(s => s.shift_id !== agent.shift_id);
+  const dnhShifts = round.allShifts.filter(s => s.is_dnh);
+  const nonDnhOthers = otherShifts.filter(s => !s.is_dnh);
+
+  // Build the "why agent picked THIS shift" reasoning by comparing
+  let whyAgent = [];
+
+  // Compare business relationship: agent pick vs others
+  const maxOtherWorked = Math.max(...nonDnhOthers.map(s => s.worked_here), 0);
+  if (agent.worked_here > 0 && agent.worked_here > maxOtherWorked) {
+    whyAgent.push(`<strong>${tp.name}</strong> has worked at ${agent.sh.business_name} <strong>${agent.worked_here} times</strong> — more than any other shift they applied to${maxOtherWorked > 0 ? ` (next closest: ${maxOtherWorked}x)` : ' (no history at the others)'}.`);
+  } else if (agent.worked_here > 0 && agent.worked_here <= maxOtherWorked) {
+    // Agent picked a shift with LESS business history — find out why
+    const moreWorkedShift = nonDnhOthers.find(s => s.worked_here > agent.worked_here);
+    if (moreWorkedShift) {
+      let whyNotMore = [];
+      if (moreWorkedShift.rating < agent.rating) {
+        // Check what's different
+        if (agent.is_favorite && !moreWorkedShift.is_favorite) {
+          whyNotMore.push(`${tp.name} is a <strong>favorite</strong> at ${agent.sh.business_name} but not at ${moreWorkedShift.sh.business_name}`);
+        }
+        if (agent.pos_shifts > moreWorkedShift.pos_shifts) {
+          whyNotMore.push(`they have <strong>${agent.pos_shifts} shifts</strong> in the ${agent.sh.position_name} role at ${agent.sh.business_name} vs only ${moreWorkedShift.pos_shifts} at ${moreWorkedShift.sh.business_name}`);
+        }
+        if (agent.sh.business_tier === 'premium' && moreWorkedShift.sh.business_tier !== 'premium') {
+          whyNotMore.push(`${agent.sh.business_name} is a <strong>premium</strong> client that values this talent's reliability`);
+        }
+        if (moreWorkedShift.sh.business_tier === 'premium' && trust < 700) {
+          whyNotMore.push(`${moreWorkedShift.sh.business_name} is premium and this talent's trust score (${trust}) is borderline for that tier`);
+        }
+      }
+      if (whyNotMore.length > 0) {
+        whyAgent.push(`Even though ${tp.name} worked at ${moreWorkedShift.sh.business_name} <strong>${moreWorkedShift.worked_here} times</strong> (vs ${agent.worked_here} at ${agent.sh.business_name}), the agent chose ${agent.sh.business_name} because ${whyNotMore.join(' and ')}.`);
+      } else {
+        whyAgent.push(`${tp.name} worked at ${agent.sh.business_name} <strong>${agent.worked_here} times</strong> with a strong track record in this specific role.`);
+      }
+    }
+  }
+
+  // Favorite status
+  if (agent.is_favorite) {
+    const otherFavs = nonDnhOthers.filter(s => s.is_favorite);
+    if (otherFavs.length === 0) {
+      whyAgent.push(`They're marked as a <strong>favorite</strong> at ${agent.sh.business_name} — the only business out of ${round.allShifts.length} that favorited them.`);
+    }
+  }
+
+  // Position experience
+  if (agent.pos_shifts > 0) {
+    const maxOtherPos = Math.max(...nonDnhOthers.map(s => s.pos_shifts), 0);
+    if (agent.pos_shifts > maxOtherPos && agent.pos_shifts >= 5) {
+      whyAgent.push(`They have <strong>${agent.pos_shifts} completed shifts</strong> as ${agent.sh.position_name} at ${agent.sh.business_name}${maxOtherPos > 0 ? ` vs ${maxOtherPos} at the next best` : ''} — this is where their experience matters most.`);
+    }
+  }
+
+  // Premium tier consideration
+  if (agent.sh.business_tier === 'premium' && trust >= 700) {
+    const standardOthers = nonDnhOthers.filter(s => s.sh.business_tier !== 'premium');
+    if (standardOthers.length > 0) {
+      whyAgent.push(`${agent.sh.business_name} is a <strong>premium</strong> client. With a trust score of ${trust}, ${tp.name} meets the quality bar — the agent prioritizes placing reliable talent at high-value clients.`);
+    }
+  }
+
+  // If we still don't have strong reasons, add rating comparison
+  if (whyAgent.length === 0) {
+    const ratingBreakdown = round.allShifts
+      .filter(s => !s.is_dnh)
+      .map(s => `${s.sh.business_name}: ${s.rating}/5`)
+      .join(', ');
+    whyAgent.push(`The agent rated ${tp.name} across all shifts: ${ratingBreakdown}. ${agent.sh.business_name} scored highest because ${agent.worked_here > 0 ? `of their ${agent.worked_here}x work history there` : 'it\'s the best fit for their profile'}.`);
+  }
+
+  // DNH insight
+  let dnhHtml = '';
+  if (dnhShifts.length > 0) {
+    const dnhNames = dnhShifts.map(s => `<strong>${s.sh.business_name}</strong>`).join(' and ');
+    const availableCount = round.allShifts.length - dnhShifts.length;
+    dnhHtml = `<div class="insight-box insight-miss">
+      <h4>DNH: ${dnhShifts.length} of ${round.allShifts.length} Shifts Blocked</h4>
+      <p>${tp.name} is on the Do-Not-Hire list at ${dnhNames}. Both systems block these — but the agent knows this <strong>before</strong> evaluating and focuses on the remaining ${availableCount} shift${availableCount>1?'s':''} to find the best match. The current system processes each shift independently, so a DNH rejection at one shift doesn't inform placement at another.</p>
+    </div>`;
+  }
+
+  // FCFS insight — be specific about what went wrong
+  let fcfsHtml = '';
+  if (round.fcfsHired) {
+    const fcfsBizNames = round.fcfsShifts.map(sid => S[sid]?.business_name).filter(Boolean);
+    const fcfsShiftData = round.fcfsShifts.map(sid => round.allShifts.find(s => s.shift_id === sid)).filter(Boolean);
+    const agentAlsoFcfs = round.fcfsShifts.includes(agent.shift_id);
+
+    if (agentAlsoFcfs) {
+      fcfsHtml = `<div class="insight-box insight-fcfs">
+        <h4>Current System: Same Result (by luck)</h4>
+        <p>The current system also hired ${tp.name} at ${fcfsBizNames.join(', ')} — but not because it evaluated the options. It simply processed this shift first and ${tp.name} happened to be in the applicant pool. The agent arrived at the same answer through analysis; the current system got there by coincidence.</p>
+      </div>`;
+    } else {
+      // FCFS hired at different shift — explain why agent disagrees
+      const fcfsWorkedThere = fcfsShiftData.map(s => s?.worked_here || 0);
+      const agentWorked = agent.worked_here;
+      let comparison = [];
+      if (agentWorked > Math.max(...fcfsWorkedThere)) {
+        comparison.push(`${tp.name} has worked at ${agent.sh.business_name} <strong>${agentWorked} times</strong> vs ${fcfsWorkedThere[0]}x at ${fcfsBizNames[0]}`);
+      }
+      if (agent.is_favorite && !fcfsShiftData.some(s => s?.is_favorite)) {
+        comparison.push(`they're a <strong>favorite</strong> at ${agent.sh.business_name} but not at ${fcfsBizNames[0]}`);
+      }
+      if (agent.pos_shifts > Math.max(...fcfsShiftData.map(s => s?.pos_shifts || 0))) {
+        comparison.push(`they have more ${agent.sh.position_name} experience at ${agent.sh.business_name}`);
+      }
+
+      fcfsHtml = `<div class="insight-box insight-fcfs">
+        <h4>Current System: Hired at ${fcfsBizNames.join(', ')}</h4>
+        <p>The current system hired ${tp.name} at <strong>${fcfsBizNames.join(', ')}</strong> — simply because that shift was processed first and they were available.${comparison.length > 0 ? ` But the agent placed them at ${agent.sh.business_name} instead because ${comparison.join(' and ')}.` : ` The agent disagrees — ${agent.sh.business_name} (rated ${agent.rating}/5) is a stronger fit than ${fcfsBizNames[0]} (rated ${fcfsShiftData[0]?.rating || '?'}/5).`}</p>
+      </div>`;
+    }
+  } else {
+    // FCFS didn't hire at all
+    const totalApplicants = round.allShifts.reduce((sum, s) => {
+      const apps = SA[s.shift_id] || [];
+      return sum + apps.length;
+    }, 0);
+    fcfsHtml = `<div class="insight-box insight-fcfs">
+      <h4>Current System: Not Hired Anywhere</h4>
+      <p>The current system <strong>didn't hire ${tp.name} for any of the ${round.allShifts.length} shifts</strong>. It processes each shift independently — by the time it got to each one, slots were already filled by whoever applied first, regardless of fit.</p>
+      <p style="margin-top:8px">${tp.name} has a <strong>${trust} trust score (${cat})</strong>${agent.worked_here > 0 ? `, <strong>${agent.worked_here}x work history</strong> at ${agent.sh.business_name}` : ''}${tp.p_show ? `, and a <strong>${Math.round(tp.p_show*100)}% show rate</strong>` : ''}. The system left a proven, reliable worker on the bench because it doesn't compare across shifts.</p>
+    </div>`;
+  }
+
+  // Agent insight
+  let agentHtml = `<div class="insight-box insight-agent">
+    <h4>Agent's Decision: ${agent.sh.business_name} (${agent.rating}/5)</h4>
+    <p>${whyAgent.join(' ')}</p>
+  </div>`;
+
+  return agentHtml + dnhHtml + fcfsHtml;
+}
+
+// Render reveal for current round
+function renderQuizReveal() {
+  const round = ROUNDS[currentRound];
+  const tp = round.talent;
+  const trust = tp.trust_score || '?';
+  const cat = tp.trust_category || '';
+  const agent = round.agentBest;
+  const userPick = userPicks[currentRound];
+
+  // Sort shifts: agent best first, then rest by rating desc
+  const sortedShifts = [...round.allShifts].sort((a,b) => {
+    if (a.shift_id === agent.shift_id) return -1;
+    if (b.shift_id === agent.shift_id) return 1;
+    return b.rating - a.rating;
+  });
+
+  let shiftsHtml = '';
+  sortedShifts.forEach(sd => {
+    const sh = sd.sh;
+    const bc = sh.business_tier==='premium'?'badge-premium':'badge-standard';
+    const isAgent = sd.shift_id === agent.shift_id;
+    const isFcfs = round.fcfsShifts.includes(sd.shift_id);
+    const isUser = userPick && sd.shift_id === userPick;
+
+    let cls = 'shift-row';
+    if (isAgent) cls += ' sr-best';
+    else if (sd.is_dnh) cls += ' sr-bad';
+
+    const labels = [];
+    if (isAgent) labels.push('<span class="sr-tag sr-tag-agent">Agent Pick</span>');
+    if (isFcfs) labels.push('<span class="sr-tag sr-tag-fcfs">Current System</span>');
+    if (isUser) labels.push('<span class="sr-tag sr-tag-you">Your Pick</span>');
+    if (sd.is_dnh) labels.push('<span class="sr-tag sr-tag-dnh">DNH</span>');
+    if (!labels.length) labels.push('<span class="sr-tag sr-tag-skip">Not Placed</span>');
+
+    const ratingColor = sd.rating >= 4 ? 'var(--green)' : sd.rating === 3 ? 'var(--yellow)' : sd.rating >= 1 ? 'var(--orange)' : 'var(--red)';
+
+    const details = [];
+    if (sd.worked_here > 0) details.push(`<span class="tag tag-green">Worked here ${sd.worked_here}x</span>`);
+    if (sd.is_favorite) details.push('<span class="tag tag-green">Favorite</span>');
+    if (sd.is_dnh) details.push('<span class="tag tag-red">Do Not Hire</span>');
+    if (sd.pos_shifts > 0) details.push(`<span class="tag tag-blue">${sd.pos_shifts} ${sh.position_name} shifts</span>`);
+
+    shiftsHtml += `<div class="${cls}">
+      <div class="sr-header">
+        <div class="sr-labels">${labels.join('')}</div>
+        <div class="sr-info">
+          <span class="badge ${bc}" style="font-size:8px;padding:2px 6px">${sh.business_tier||'std'}</span>
+          <div>
+            <div class="sr-biz">${sh.business_name}</div>
+            <div class="sr-pos">${sh.position_name}</div>
+          </div>
+          <div class="sr-detail">${ft(sh.start_time)}-${ft(sh.end_time)}</div>
+          <div>${details.join(' ')}</div>
+        </div>
+        <div class="sr-score">
+          <div class="sr-rating" style="color:${ratingColor}">${sd.rating >= 0 ? sd.rating : '—'}</div>
+          <div class="sr-out">/5 rating</div>
+        </div>
+      </div>
+      <div class="sr-reason">
+        <div class="sr-reason-box">${buildShiftReason(sd, round)}</div>
+      </div>
+    </div>`;
+  });
+
+  const isLast = currentRound >= ROUNDS.length - 1;
+
+  const isPickRound = currentRound === 0;
+  document.getElementById('page2').innerHTML = `<div class="reveal">
+    <div style="text-align:center;margin-bottom:16px;font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;font-weight:600;">Talent ${currentRound+1} of ${ROUNDS.length}${isPickRound?' &mdash; Results':''}</div>
+
+    ${isPickRound ? `<div class="reveal-talent">
+      <div class="tc-avatar" style="background:${tc(cat)};width:44px;height:44px;font-size:16px;">${initials(tp.name)}</div>
+      <div style="flex:1">
+        <div style="font-size:16px;font-weight:800">${tp.name}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+          <span class="trust-dot" style="background:${tc(cat)}"></span>
+          <span style="color:${tc(cat)};font-weight:700;font-size:15px">${trust}</span>
+          <span class="tag ${tcls(cat)}">${cat}</span>
+          <span style="font-size:11px;color:var(--text-dim)">${tp.total_shifts_worked||0} shifts worked &bull; ${tp.p_show?Math.round(tp.p_show*100)+'%':''} show rate</span>
+        </div>
+      </div>
+    </div>` : talentCardHtml(round)}
+
+    <div class="all-shifts">
+      <h3>All ${round.allShifts.length} Shifts Applied To</h3>
+      ${shiftsHtml}
+    </div>
+
+    ${buildInsightHtml(round, tp, trust, cat)}
+
+    <div style="text-align:center;margin-top:24px;">
+      <button class="btn btn-primary" onclick="${isLast ? 'showFinalResults()' : 'nextRound()'}" style="padding:14px 44px;">${isLast ? 'See Final Summary' : 'Next Talent'}</button>
+    </div>
+  </div>`;
+}
+
+function nextRound() {
+  currentRound++;
+  tempPick = null;
+  renderQuizPick();
+  window.scrollTo(0,0);
+}
+
+// Build full allocation grid: shift → who agent placed vs who FCFS placed
+function buildAllocationGrid() {
+  // For each shift, find which conflict talent the agent placed there vs FCFS
+  let html = '';
+
+  shiftIds.forEach(sid => {
+    const sh = S[sid];
+    const bc = sh.business_tier === 'premium' ? 'badge-premium' : 'badge-standard';
+    const apps = SA[sid] || [];
+
+    // Agent placements: conflict talent whose agentBest is this shift
+    const agentPlaced = ROUNDS.filter(r => r.agentBest.shift_id === sid);
+    // FCFS placements: conflict talent hired here by current system
+    const fcfsPlaced = ROUNDS.filter(r => r.fcfsShifts.includes(sid));
+    // Unplaced by FCFS but agent placed elsewhere — they applied here but weren't hired
+    const fcfsMissedHere = ROUNDS.filter(r =>
+      !r.fcfsHired && r.allShifts.some(s => s.shift_id === sid)
+    );
+
+    html += `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <span class="badge ${bc}" style="font-size:8px;padding:2px 6px">${sh.business_tier||'std'}</span>
+        <strong style="font-size:14px">${sh.business_name}</strong>
+        <span style="font-size:12px;color:var(--accent)">${sh.position_name}</span>
+        <span style="font-size:11px;color:var(--text-muted);margin-left:auto">${sh.slots_needed} slots needed</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--green);margin-bottom:8px;">Agent Placed Here (${agentPlaced.length})</div>
+          ${agentPlaced.length > 0 ? agentPlaced.map(r => {
+            const tp = r.talent;
+            return `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(22,163,74,.04);border-radius:8px;margin-bottom:4px;border:1px solid rgba(22,163,74,.1);">
+              <span class="trust-dot" style="background:${tc(tp.trust_category)};width:8px;height:8px"></span>
+              <span style="font-size:12px;font-weight:600">${tp.name}</span>
+              <span style="font-size:10px;color:var(--text-muted)">${tp.trust_score}</span>
+              ${r.agentBest.worked_here > 0 ? `<span style="font-size:9px;color:var(--green)">${r.agentBest.worked_here}x here</span>` : ''}
+              ${r.agentBest.is_favorite ? '<span style="font-size:9px;color:var(--green)">fav</span>' : ''}
+            </div>`;
+          }).join('') : '<div style="font-size:11px;color:var(--text-muted);padding:6px;">No conflict talent placed here</div>'}
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--orange);margin-bottom:8px;">Current System Hired Here (${fcfsPlaced.length})</div>
+          ${fcfsPlaced.length > 0 ? fcfsPlaced.map(r => {
+            const tp = r.talent;
+            const sd = r.allShifts.find(s => s.shift_id === sid);
+            return `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(234,88,12,.04);border-radius:8px;margin-bottom:4px;border:1px solid rgba(234,88,12,.1);">
+              <span class="trust-dot" style="background:${tc(tp.trust_category)};width:8px;height:8px"></span>
+              <span style="font-size:12px;font-weight:600">${tp.name}</span>
+              <span style="font-size:10px;color:var(--text-muted)">${tp.trust_score}</span>
+              ${sd && sd.worked_here > 0 ? `<span style="font-size:9px;color:var(--orange)">${sd.worked_here}x here</span>` : ''}
+            </div>`;
+          }).join('') : `<div style="font-size:11px;color:var(--text-muted);padding:6px;">${fcfsMissedHere.length > 0 ? `${fcfsMissedHere.length} talent applied but none hired` : 'No conflict talent hired here'}</div>`}
+        </div>
+      </div>
+    </div>`;
+  });
+
+  return html;
+}
+
+// Final summary page
+function showFinalResults() {
+  document.getElementById('page2').classList.add('hidden');
+  document.getElementById('page3').classList.remove('hidden');
+  document.getElementById('s3').classList.add('active');
+  document.getElementById('s2').classList.remove('active');
+  document.getElementById('s2').classList.add('done');
+
+  const notHiredByFcfs = ROUNDS.filter(r => !r.fcfsHired).length;
+  // Only round 0 had a user pick
+  const userMatchedAgent = userPicks[0] === ROUNDS[0].agentBest.shift_id;
+
+  let recapHtml = '';
+  ROUNDS.forEach((round, i) => {
+    const tp = round.talent;
+    const pick = userPicks[i];
+    const agent = round.agentBest;
+    const matched = pick && pick === agent.shift_id;
+    const pickBiz = (pick && S[pick]) ? S[pick].business_name : null;
+    const agentBiz = agent.sh.business_name;
+    const fcfsBiz = round.fcfsShifts.map(sid => S[sid]?.business_name||sid).join(', ') || 'Not hired';
+
+    recapHtml += `<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(0,0,0,.04);">
+      <div class="tc-avatar" style="background:${tc(tp.trust_category)};width:36px;height:36px;font-size:13px;">${initials(tp.name)}</div>
+      <div style="flex:1;min-width:150px;">
+        <div style="font-weight:700;font-size:13px">${tp.name} <span style="color:${tc(tp.trust_category)};font-size:12px">(${tp.trust_score||'?'})</span></div>
+        <div style="font-size:11px;color:var(--text-dim)">${round.allShifts.length} shifts applied</div>
+      </div>
+      ${pickBiz ? `<div style="text-align:center;min-width:90px;">
+        <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">You</div>
+        <div style="font-size:11px;font-weight:700;color:var(--accent)">${pickBiz.split(' ').slice(0,3).join(' ')}</div>
+      </div>` : ''}
+      <div style="text-align:center;min-width:90px;">
+        <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Agent</div>
+        <div style="font-size:11px;font-weight:700;color:var(--green)">${agentBiz.split(' ').slice(0,3).join(' ')}</div>
+      </div>
+      <div style="text-align:center;min-width:90px;">
+        <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Current</div>
+        <div style="font-size:11px;font-weight:700;color:${round.fcfsHired?'var(--orange)':'var(--red)'}">${round.fcfsHired ? fcfsBiz.split(' ').slice(0,3).join(' ') : 'Not hired'}</div>
+      </div>
+      ${pickBiz ? `<div>${matched?'<span class="tag tag-green">Match</span>':'<span class="tag tag-dim">Different</span>'}</div>` : ''}
+    </div>`;
+  });
+
+  document.getElementById('page3').innerHTML = `
+    <div class="reveal-intro" style="margin-top:20px;">
+      <h2>Final Summary</h2>
+      <p>${ROUNDS.length} talent, ${shiftIds.length} overlapping shifts, 1 night. Here's how each system performed.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px;">
+      <div class="summary-card sm-you"><div class="sm-label">Your Pick</div><div class="sm-num">${userMatchedAgent?'Matched':'Different'}</div><div style="font-size:11px;color:var(--text-dim)">${userMatchedAgent?'Same as agent':'vs agent pick'}</div></div>
+      <div class="summary-card sm-fcfs"><div class="sm-label">Current System Missed</div><div class="sm-num">${notHiredByFcfs}</div><div style="font-size:11px;color:var(--text-dim)">talent not hired anywhere</div></div>
+      <div class="summary-card sm-agent"><div class="sm-label">Agent Placed All</div><div class="sm-num">${ROUNDS.length}</div><div style="font-size:11px;color:var(--text-dim)">talent optimally matched</div></div>
+    </div>
+
+    ${recapHtml}
+
+    <h3 style="margin-top:32px;margin-bottom:16px;font-size:18px;font-weight:700;">Full Allocation: Agent vs Current System</h3>
+    <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">How each system allocated the conflict talent across all ${shiftIds.length} shifts. The agent distributes talent to maximize fit — the current system just fills slots in order.</p>
+    ${buildAllocationGrid()}
+
+    <div class="insight-box" style="background:var(--card);border:1px solid var(--border);margin-top:24px;">
+      <h4 style="color:var(--accent-light)">The Difference</h4>
+      <p style="color:var(--text-dim)">The current system sees <strong>one shift at a time</strong>. It fills slots in application order without knowing where a talent fits best. <strong>${notHiredByFcfs} of ${ROUNDS.length}</strong> talent weren't hired for any shift at all.</p>
+      <p style="color:var(--text-dim);margin-top:8px">The agent sees <strong>all ${shiftIds.length} shifts at once</strong>. It evaluates trust, business relationships, role experience, and DNH flags to place each talent where they add the most value &mdash; globally, not just for one shift.</p>
+    </div>
+
+    <div style="text-align:center;margin-top:28px;">
+      <button class="btn btn-primary" onclick="showFeedbackForm()" style="padding:14px 44px;font-size:15px;">Share Your Feedback</button>
+    </div>`;
+  window.scrollTo(0,0);
+}
+
+// ===== FEEDBACK FORM (Page 4) =====
+function showFeedbackForm() {
+  document.getElementById('page3').classList.add('hidden');
+  document.getElementById('page4').classList.remove('hidden');
+  document.getElementById('s3').classList.remove('active');
+  document.getElementById('s3').classList.add('done');
+  document.getElementById('s4').classList.add('active');
+
+  const userMatchedAgent = userPicks[0] === ROUNDS[0].agentBest.shift_id;
+  const notHiredByFcfs = ROUNDS.filter(r => !r.fcfsHired).length;
+  const matchCount = ROUNDS.filter((r,i) => userPicks[i] && userPicks[i] === r.agentBest.shift_id).length;
+
+  document.getElementById('page4').innerHTML = `
+    <div class="reveal" style="margin-top:20px;">
+      <div class="form-card">
+        <h3>How did you do?</h3>
+        <p class="form-sub">Share your experience. All responses are visible on the public results page.</p>
+
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px;">
+          <div style="display:flex;gap:20px;flex-wrap:wrap;">
+            <div><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Your Pick (Round 1)</span><br><strong>${S[userPicks[0]]?.business_name || '—'}</strong></div>
+            <div><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Matched Agent</span><br><strong style="color:${userMatchedAgent?'var(--green)':'var(--orange)'}">${userMatchedAgent?'Yes':'No'}</strong></div>
+            <div><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Total Matched</span><br><strong>${matchCount}/${ROUNDS.length}</strong></div>
+            <div><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">FCFS Missed</span><br><strong style="color:var(--red)">${notHiredByFcfs}</strong></div>
+          </div>
+        </div>
+
+        <form id="feedbackForm" onsubmit="submitFeedback(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Your Name *</label>
+              <input type="text" id="f_name" required placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+              <label>Role / Title</label>
+              <input type="text" id="f_role" placeholder="e.g. Operations Manager">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Company / Organization</label>
+            <input type="text" id="f_company" placeholder="e.g. Croux">
+          </div>
+          <div class="form-group">
+            <label>What surprised you most?</label>
+            <select id="f_surprise">
+              <option value="">Select one...</option>
+              <option value="fcfs_missed">How many talent the current system missed</option>
+              <option value="agent_relationships">How the agent uses business relationships</option>
+              <option value="dnh_redirect">How the agent redirects DNH talent to better shifts</option>
+              <option value="conflict_resolution">How complex multi-shift allocation is</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Thoughts or feedback</label>
+            <textarea id="f_feedback" placeholder="Any thoughts on the matchmaker agent vs the current system?"></textarea>
+          </div>
+          <div style="text-align:center;margin-top:8px;">
+            <button type="submit" class="btn btn-primary" id="submitFormBtn" style="padding:14px 44px;">Submit Feedback</button>
+          </div>
+        </form>
+        <div id="formMsg" class="hidden"></div>
+      </div>
+
+      <div style="text-align:center;margin-top:20px;">
+        <a href="#" onclick="showResponses();return false;" style="color:var(--accent);font-size:14px;font-weight:600;text-decoration:none;">View All Responses &rarr;</a>
+      </div>
+    </div>`;
+  window.scrollTo(0,0);
+}
+
+// ===== GOOGLE SHEETS INTEGRATION =====
+// REPLACE THIS with your deployed Google Apps Script web app URL
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxqJ4eePKr-cMXuvzH4RpJT9XqbcckVtqKNA6HPlCx_rpPqqE_ZaspQi-5KnmWm7IvTfw/exec';
+
+async function submitFeedback(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitFormBtn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  const userMatchedAgent = userPicks[0] === ROUNDS[0].agentBest.shift_id;
+  const matchCount = ROUNDS.filter((r,i) => userPicks[i] && userPicks[i] === r.agentBest.shift_id).length;
+
+  const payload = {
+    name: document.getElementById('f_name').value,
+    role: document.getElementById('f_role').value,
+    company: document.getElementById('f_company').value,
+    userPick: S[userPicks[0]]?.business_name || '',
+    matchedAgent: userMatchedAgent,
+    matchCount: matchCount,
+    totalRounds: ROUNDS.length,
+    surprise: document.getElementById('f_surprise').value,
+    feedback: document.getElementById('f_feedback').value,
+    rounds: ROUNDS.map((r,i) => ({
+      talent: r.talent.name,
+      trust: r.talent.trust_score,
+      userPick: userPicks[i] ? (S[userPicks[i]]?.business_name||'') : '',
+      agentPick: r.agentBest.sh.business_name,
+      fcfsHired: r.fcfsHired,
+      matched: userPicks[i] === r.agentBest.shift_id
+    }))
+  };
+
+  try {
+    if (!SHEET_API_URL) {
+      // Demo mode — no backend configured
+      document.getElementById('feedbackForm').classList.add('hidden');
+      document.getElementById('formMsg').className = 'form-msg success';
+      document.getElementById('formMsg').innerHTML = 'Thanks for your feedback! <em>(Demo mode — connect Google Sheets to save responses)</em>';
+      return;
+    }
+    // Google Apps Script doesn't support CORS on POST, so use no-cors
+    // with redirect:follow. Content-Type must be text/plain to avoid preflight.
+    await fetch(SHEET_API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      body: JSON.stringify(payload)
+    });
+    console.log('Submitted to sheet (no-cors)');
+    document.getElementById('feedbackForm').classList.add('hidden');
+    document.getElementById('formMsg').className = 'form-msg success';
+    document.getElementById('formMsg').innerHTML = 'Thanks for your feedback! Your response has been saved. <a href="#" onclick="showResponses();return false;" style="color:var(--green);font-weight:600;">View all responses &rarr;</a>';
+  } catch (err) {
+    console.error('Submit error:', err);
+    document.getElementById('formMsg').className = 'form-msg error';
+    document.getElementById('formMsg').textContent = 'Failed to submit. Please try again.';
+    btn.disabled = false;
+    btn.textContent = 'Submit Feedback';
+  }
+}
+
+// ===== RESPONSES PAGE (Page 5) =====
+async function showResponses() {
+  [1,2,3,4].forEach(p => document.getElementById('page'+p).classList.add('hidden'));
+  document.getElementById('page5').classList.remove('hidden');
+  ['s1','s2','s3','s4'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+    document.getElementById(id).classList.add('done');
+  });
+
+  document.getElementById('page5').innerHTML = `
+    <div class="reveal-intro" style="margin-top:20px;">
+      <h2>All Responses</h2>
+      <p>See how others did on the Matchmaker Quiz.</p>
+    </div>
+    <div id="respContent" style="text-align:center;padding:40px;color:var(--text-muted);">Loading responses...</div>
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="location.reload()" style="padding:10px 28px;">Take Quiz Again</button>
+    </div>`;
+  window.scrollTo(0,0);
+
+  if (!SHEET_API_URL) {
+    document.getElementById('respContent').innerHTML = `
+      <div class="resp-empty">
+        <p style="font-size:16px;font-weight:600;margin-bottom:8px;">No backend configured yet</p>
+        <p>To collect and display responses, deploy the Google Apps Script and set <code>SHEET_API_URL</code> in the code.</p>
+      </div>`;
+    return;
+  }
+
+  try {
+    const res = await fetch(SHEET_API_URL);
+    const data = await res.json();
+    const responses = data.responses || [];
+
+    if (responses.length === 0) {
+      document.getElementById('respContent').innerHTML = '<div class="resp-empty">No responses yet. Be the first to take the quiz!</div>';
+      return;
+    }
+
+    let html = `<div style="background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);">
+      <table class="resp-table">
+        <thead><tr>
+          <th>Name</th><th>Role</th><th>Round 1 Pick</th><th>Matched Agent</th><th>Surprise</th><th>Feedback</th><th>Date</th>
+        </tr></thead><tbody>`;
+
+    responses.reverse().forEach(r => {
+      const date = r['Timestamp'] ? new Date(r['Timestamp']).toLocaleDateString() : '';
+      const matched = r['Matched Agent'] === 'Yes';
+      html += `<tr>
+        <td style="font-weight:600">${r['Name']||'Anonymous'}</td>
+        <td>${r['Role']||'—'}</td>
+        <td>${r['Your Pick (Round 1)']||'—'}</td>
+        <td><span class="tag ${matched?'tag-green':'tag-orange'}">${matched?'Yes':'No'}</span></td>
+        <td style="font-size:12px">${(r['Surprise']||'—').replace(/_/g,' ')}</td>
+        <td style="font-size:12px;max-width:200px;">${r['Feedback']||'—'}</td>
+        <td style="font-size:11px;color:var(--text-muted)">${date}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    document.getElementById('respContent').innerHTML = html;
+  } catch (err) {
+    document.getElementById('respContent').innerHTML = '<div class="resp-empty" style="color:var(--red)">Failed to load responses. Check your Apps Script deployment.</div>';
+  }
+}
+
+// Navigation
+function startQuiz() {
+  document.getElementById('page1').classList.add('hidden');
+  document.getElementById('page2').classList.remove('hidden');
+  document.getElementById('s1').classList.remove('active');
+  document.getElementById('s1').classList.add('done');
+  document.getElementById('s2').classList.add('active');
+  currentRound = 0;
+  userPicks = new Array(ROUNDS.length).fill(null);
+  renderQuizPick();
+  window.scrollTo(0,0);
+}
+
+function goPage(n) {
+  [1,2,3,4,5].forEach(p => {
+    document.getElementById('page'+p).classList.toggle('hidden', p!==n);
+  });
+  [1,2,3,4].forEach(p => {
+    const step = document.getElementById('s'+p);
+    if (step) { step.classList.toggle('active', p===n); step.classList.toggle('done', p<n); }
+  });
+  window.scrollTo(0,0);
+}
+
+renderPage1();
+</script>
+</body>
+</html>
